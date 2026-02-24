@@ -1,166 +1,79 @@
 <template>
   <div class="outbound-view">
-    <h2>出库管理</h2>
-    
-    <!-- 操作栏 -->
-    <div class="action-bar">
-      <button class="btn" @click="showAddModal = true">添加出库记录</button>
-    </div>
+    <el-card>
+      <template #header>
+        <div class="card-header">
+          <span>出库管理</span>
+          <el-button type="primary" size="small" @click="openAddModal">添加出库记录</el-button>
+        </div>
+      </template>
 
-    <!-- 出库记录列表 -->
-    <div class="table-container">
-      <table class="data-table">
-        <thead>
-          <tr>
-            <th>ID</th>
-            <th>仓库ID</th>
-            <th>产品ID</th>
-            <th>数量</th>
-            <th>单价</th>
-            <th>总金额</th>
-            <th>出库时间</th>
-            <th>操作人</th>
-            <th>接收人</th>
-            <th>接收人电话</th>
-            <th>状态</th>
-            <th>操作</th>
-          </tr>
-        </thead>
-        <tbody>
-          <tr v-for="record in outboundRecords" :key="record.id">
-            <td>{{ record.id }}</td>
-            <td>{{ record.warehouseId }}</td>
-            <td>{{ record.productId }}</td>
-            <td>{{ record.quantity }}</td>
-            <td>{{ record.unitPrice }}</td>
-            <td>{{ record.totalAmount }}</td>
-            <td>{{ formatDate(record.outboundTime) }}</td>
-            <td>{{ record.operator }}</td>
-            <td>{{ record.recipient }}</td>
-            <td>{{ record.recipientPhone }}</td>
-            <td>{{ record.status }}</td>
-            <td>
-              <button class="btn btn-sm" @click="editOutboundRecord(record)">编辑</button>
-              <button class="btn btn-sm btn-danger" @click="deleteOutboundRecord(record.id)">删除</button>
-            </td>
-          </tr>
-        </tbody>
-      </table>
-    </div>
+      <el-table :data="outboundRecords" stripe style="width: 100%" v-loading="loading">
+        <el-table-column prop="id" label="ID" width="60"></el-table-column>
+        <el-table-column prop="warehouseId" label="仓库ID" width="80"></el-table-column>
+        <el-table-column prop="productId" label="产品ID" width="80"></el-table-column>
+        <el-table-column prop="quantity" label="数量"></el-table-column>
+        <el-table-column prop="unitPrice" label="单价"></el-table-column>
+        <el-table-column prop="totalAmount" label="总金额"></el-table-column>
+        <el-table-column prop="outboundTime" label="出库时间" :formatter="formatDate" width="160"></el-table-column>
+        <el-table-column prop="operator" label="操作人"></el-table-column>
+        <el-table-column prop="recipient" label="接收人"></el-table-column>
+        <el-table-column prop="status" label="状态">
+          <template slot-scope="scope">
+            <el-tag :type="getStatusType(scope.row.status)">{{ scope.row.status }}</el-tag>
+          </template>
+        </el-table-column>
+        <el-table-column label="操作" width="150" fixed="right">
+          <template slot-scope="scope">
+            <el-button size="mini" @click="editOutboundRecord(scope.row)">编辑</el-button>
+            <el-button size="mini" type="danger" @click="deleteOutboundRecord(scope.row.id)">删除</el-button>
+          </template>
+        </el-table-column>
+      </el-table>
+    </el-card>
 
-    <!-- 添加出库记录弹窗 -->
-    <div class="modal" v-if="showAddModal">
-      <div class="modal-content">
-        <h3>添加出库记录</h3>
-        <form @submit.prevent="handleAddOutboundRecord">
-          <div class="form-group">
-            <label>仓库ID</label>
-            <input type="number" v-model="outboundForm.warehouseId" required>
-          </div>
-          <div class="form-group">
-            <label>产品ID</label>
-            <input type="number" v-model="outboundForm.productId" required>
-          </div>
-          <div class="form-group">
-            <label>数量</label>
-            <input type="number" v-model="outboundForm.quantity" required>
-          </div>
-          <div class="form-group">
-            <label>单价</label>
-            <input type="number" step="0.01" v-model="outboundForm.unitPrice" required>
-          </div>
-          <div class="form-group">
-            <label>总金额</label>
-            <input type="number" step="0.01" v-model="outboundForm.totalAmount" required>
-          </div>
-          <div class="form-group">
-            <label>出库时间</label>
-            <input type="datetime-local" v-model="outboundForm.outboundTime">
-          </div>
-          <div class="form-group">
-            <label>操作人</label>
-            <input type="text" v-model="outboundForm.operator" required>
-          </div>
-          <div class="form-group">
-            <label>接收人</label>
-            <input type="text" v-model="outboundForm.recipient" required>
-          </div>
-          <div class="form-group">
-            <label>接收人电话</label>
-            <input type="text" v-model="outboundForm.recipientPhone" required>
-          </div>
-          <div class="form-group">
-            <label>状态</label>
-            <select v-model="outboundForm.status" required>
-              <option value="待审核">待审核</option>
-              <option value="已完成">已完成</option>
-              <option value="已拒绝">已拒绝</option>
-            </select>
-          </div>
-          <div class="form-actions">
-            <button type="button" class="btn btn-secondary" @click="showAddModal = false">取消</button>
-            <button type="submit" class="btn">保存</button>
-          </div>
-        </form>
+    <el-dialog :title="isEdit ? '编辑出库记录' : '添加出库记录'" :visible.sync="showModal" width="550px" @close="resetForm">
+      <el-form :model="outboundForm" label-width="100px">
+        <el-form-item label="仓库ID" required>
+          <el-input-number v-model="outboundForm.warehouseId" :min="1" style="width: 100%"></el-input-number>
+        </el-form-item>
+        <el-form-item label="产品ID" required>
+          <el-input-number v-model="outboundForm.productId" :min="1" style="width: 100%"></el-input-number>
+        </el-form-item>
+        <el-form-item label="数量" required>
+          <el-input-number v-model="outboundForm.quantity" :min="1" @change="calculateTotal" style="width: 100%"></el-input-number>
+        </el-form-item>
+        <el-form-item label="单价" required>
+          <el-input-number v-model="outboundForm.unitPrice" :precision="2" :step="0.01" :min="0" @change="calculateTotal" style="width: 100%"></el-input-number>
+        </el-form-item>
+        <el-form-item label="总金额" required>
+          <el-input-number v-model="outboundForm.totalAmount" :precision="2" :step="0.01" :min="0" style="width: 100%"></el-input-number>
+        </el-form-item>
+        <el-form-item label="出库时间">
+          <el-date-picker v-model="outboundForm.outboundTime" type="datetime" placeholder="选择出库时间" value-format="yyyy-MM-dd HH:mm:ss" style="width: 100%"></el-date-picker>
+        </el-form-item>
+        <el-form-item label="操作人" required>
+          <el-input v-model="outboundForm.operator"></el-input>
+        </el-form-item>
+        <el-form-item label="接收人" required>
+          <el-input v-model="outboundForm.recipient"></el-input>
+        </el-form-item>
+        <el-form-item label="接收电话" required>
+          <el-input v-model="outboundForm.recipientPhone"></el-input>
+        </el-form-item>
+        <el-form-item label="状态" required>
+          <el-select v-model="outboundForm.status" style="width: 100%">
+            <el-option label="待审核" value="待审核"></el-option>
+            <el-option label="已完成" value="已完成"></el-option>
+            <el-option label="已拒绝" value="已拒绝"></el-option>
+          </el-select>
+        </el-form-item>
+      </el-form>
+      <div slot="footer" class="dialog-footer">
+        <el-button @click="showModal = false">取 消</el-button>
+        <el-button type="primary" @click="submitForm">确 定</el-button>
       </div>
-    </div>
-
-    <!-- 编辑出库记录弹窗 -->
-    <div class="modal" v-if="showEditModal">
-      <div class="modal-content">
-        <h3>编辑出库记录</h3>
-        <form @submit.prevent="handleUpdateOutboundRecord">
-          <div class="form-group">
-            <label>仓库ID</label>
-            <input type="number" v-model="outboundForm.warehouseId" required>
-          </div>
-          <div class="form-group">
-            <label>产品ID</label>
-            <input type="number" v-model="outboundForm.productId" required>
-          </div>
-          <div class="form-group">
-            <label>数量</label>
-            <input type="number" v-model="outboundForm.quantity" required>
-          </div>
-          <div class="form-group">
-            <label>单价</label>
-            <input type="number" step="0.01" v-model="outboundForm.unitPrice" required>
-          </div>
-          <div class="form-group">
-            <label>总金额</label>
-            <input type="number" step="0.01" v-model="outboundForm.totalAmount" required>
-          </div>
-          <div class="form-group">
-            <label>出库时间</label>
-            <input type="datetime-local" v-model="outboundForm.outboundTime">
-          </div>
-          <div class="form-group">
-            <label>操作人</label>
-            <input type="text" v-model="outboundForm.operator" required>
-          </div>
-          <div class="form-group">
-            <label>接收人</label>
-            <input type="text" v-model="outboundForm.recipient" required>
-          </div>
-          <div class="form-group">
-            <label>接收人电话</label>
-            <input type="text" v-model="outboundForm.recipientPhone" required>
-          </div>
-          <div class="form-group">
-            <label>状态</label>
-            <select v-model="outboundForm.status" required>
-              <option value="待审核">待审核</option>
-              <option value="已完成">已完成</option>
-              <option value="已拒绝">已拒绝</option>
-            </select>
-          </div>
-          <div class="form-actions">
-            <button type="button" class="btn btn-secondary" @click="showEditModal = false">取消</button>
-            <button type="submit" class="btn">保存</button>
-          </div>
-        </form>
-      </div>
-    </div>
+    </el-dialog>
   </div>
 </template>
 
@@ -170,266 +83,93 @@ export default {
   data() {
     return {
       outboundRecords: [],
-      showAddModal: false,
-      showEditModal: false,
-      outboundForm: {
-        id: null,
-        warehouseId: 0,
-        productId: 0,
-        quantity: 0,
-        unitPrice: 0,
-        totalAmount: 0,
-        outboundTime: '',
-        operator: '',
-        recipient: '',
-        recipientPhone: '',
-        status: '待审核'
-      }
+      loading: false,
+      showModal: false,
+      isEdit: false,
+      outboundForm: this.getInitialForm()
     }
   },
   mounted() {
     this.loadOutboundRecords();
   },
   methods: {
+    getInitialForm() {
+      return { id: null, warehouseId: 1, productId: 1, quantity: 1, unitPrice: 0, totalAmount: 0, outboundTime: '', operator: '', recipient: '', recipientPhone: '', status: '待审核' };
+    },
     async loadOutboundRecords() {
+      this.loading = true;
       try {
-        const response = await this.$axios.get('http://localhost:8080/outbound/list');
+        const response = await this.$axios.get('/outbound/list');
         if (response.data.code === 0) {
           this.outboundRecords = response.data.data;
         } else {
-          this.$message.error('加载出库记录失败');
+          this.$message.error(response.data.message || '加载出库记录失败');
         }
       } catch (error) {
-        console.error('加载出库记录失败:', error);
-        this.$message.error('加载出库记录失败');
+        this.$message.error('请求失败，请检查网络');
+      } finally {
+        this.loading = false;
       }
     },
-
-    handleAddOutboundRecord() {
-      // 转换日期格式
-      if (this.outboundForm.outboundTime) {
-        this.outboundForm.outboundTime = new Date(this.outboundForm.outboundTime).toISOString();
+    calculateTotal() {
+      if (this.outboundForm.quantity && this.outboundForm.unitPrice) {
+        this.outboundForm.totalAmount = this.outboundForm.quantity * this.outboundForm.unitPrice;
       }
-
-      this.$axios.post('http://localhost:8080/outbound/add', this.outboundForm)
-        .then(response => {
-          if (response.data.code === 0) {
-            this.$message.success('添加出库记录成功');
-            this.showAddModal = false;
-            this.resetForm();
-            this.loadOutboundRecords();
-          } else {
-            this.$message.error('添加出库记录失败');
-          }
-        })
-        .catch(error => {
-          console.error('添加出库记录失败:', error);
-          this.$message.error('添加出库记录失败');
-        });
     },
-
-    editOutboundRecord(record) {
-      // 转换日期格式为本地时间格式
-      const form = { ...record };
-      if (form.outboundTime) {
-        form.outboundTime = new Date(form.outboundTime).toISOString().slice(0, 16);
+    openAddModal() {
+      this.resetForm();
+      this.showModal = true;
+    },
+    submitForm() {
+      const url = this.isEdit ? '/outbound/update' : '/outbound/add';
+      const method = this.isEdit ? 'put' : 'post';
+      
+      this.$axios[method](url, this.outboundForm).then(response => {
+        if (response.data.code === 0) {
+          this.$message.success(this.isEdit ? '更新成功' : '添加成功');
+          this.showModal = false;
+          this.loadOutboundRecords();
+        } else {
+          this.$message.error(response.data.message || '操作失败');
+        }
+      });
+    },
+    editOutboundRecord(row) {
+      this.isEdit = true;
+      let form = { ...row };
+      if (form.outboundTime && form.outboundTime.includes('T')) {
+          form.outboundTime = form.outboundTime.replace('T', ' ').substring(0, 19);
       }
       this.outboundForm = form;
-      this.showEditModal = true;
+      this.showModal = true;
     },
-
-    handleUpdateOutboundRecord() {
-      // 转换日期格式
-      if (this.outboundForm.outboundTime) {
-        this.outboundForm.outboundTime = new Date(this.outboundForm.outboundTime).toISOString();
-      }
-
-      this.$axios.put('http://localhost:8080/outbound/update', this.outboundForm)
-        .then(response => {
-          if (response.data.code === 0) {
-            this.$message.success('更新出库记录成功');
-            this.showEditModal = false;
-            this.resetForm();
-            this.loadOutboundRecords();
-          } else {
-            this.$message.error('更新出库记录失败');
-          }
-        })
-        .catch(error => {
-          console.error('更新出库记录失败:', error);
-          this.$message.error('更新出库记录失败');
-        });
-    },
-
     deleteOutboundRecord(id) {
-      if (confirm('确定要删除这个出库记录吗？')) {
-        this.$axios.delete(`http://localhost:8080/outbound/delete/${id}`)
-          .then(response => {
-            if (response.data.code === 0) {
-              this.$message.success('删除出库记录成功');
-              this.loadOutboundRecords();
-            } else {
-              this.$message.error('删除出库记录失败');
-            }
-          })
-          .catch(error => {
-            console.error('删除出库记录失败:', error);
-            this.$message.error('删除出库记录失败');
-          });
-      }
+      this.$confirm('确定要删除这个出库记录吗？', '提示', { type: 'warning' }).then(() => {
+        this.$axios.delete(`/outbound/delete/${id}`).then(response => {
+          if (response.data.code === 0) {
+            this.$message.success('删除成功');
+            this.loadOutboundRecords();
+          }
+        });
+      }).catch(() => {});
     },
-
     resetForm() {
-      this.outboundForm = {
-        id: null,
-        warehouseId: 0,
-        productId: 0,
-        quantity: 0,
-        unitPrice: 0,
-        totalAmount: 0,
-        outboundTime: '',
-        operator: '',
-        recipient: '',
-        recipientPhone: '',
-        status: '待审核'
-      };
+      this.outboundForm = this.getInitialForm();
+      this.isEdit = false;
     },
-
-    formatDate(dateString) {
-      if (!dateString) return '';
-      const date = new Date(dateString);
-      return date.toLocaleString('zh-CN');
+    formatDate(row, column, cellValue) {
+      if (!cellValue) return '';
+      return new Date(cellValue).toLocaleString('zh-CN', { hour12: false });
+    },
+    getStatusType(status) {
+      const map = { '已完成': 'success', '待审核': 'warning', '已拒绝': 'danger' };
+      return map[status] || 'info';
     }
   }
 }
 </script>
 
 <style scoped>
-.outbound-view {
-  padding: 20px;
-}
-
-.outbound-view h2 {
-  margin-bottom: 20px;
-  color: #2c3e50;
-}
-
-.action-bar {
-  margin-bottom: 20px;
-}
-
-.table-container {
-  background-color: white;
-  border-radius: 8px;
-  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
-  overflow: hidden;
-}
-
-.data-table {
-  width: 100%;
-  border-collapse: collapse;
-}
-
-.data-table th,
-.data-table td {
-  padding: 12px;
-  text-align: left;
-  border-bottom: 1px solid #e9ecef;
-}
-
-.data-table th {
-  background-color: #f8f9fa;
-  font-weight: bold;
-  color: #2c3e50;
-}
-
-.data-table tr:hover {
-  background-color: #f8f9fa;
-}
-
-.btn-sm {
-  padding: 4px 12px;
-  font-size: 12px;
-  margin-right: 5px;
-}
-
-.btn-danger {
-  background-color: #dc3545;
-  color: white;
-}
-
-.btn-danger:hover {
-  background-color: #c82333;
-}
-
-/* 弹窗样式 */
-.modal {
-  position: fixed;
-  top: 0;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  background-color: rgba(0, 0, 0, 0.5);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  z-index: 1000;
-}
-
-.modal-content {
-  background-color: white;
-  padding: 30px;
-  border-radius: 8px;
-  width: 500px;
-  max-width: 90%;
-  max-height: 80vh;
-  overflow-y: auto;
-}
-
-.modal-content h3 {
-  margin-bottom: 20px;
-  text-align: center;
-  color: #2c3e50;
-}
-
-/* 表单样式 */
-.form-group {
-  margin-bottom: 15px;
-}
-
-.form-group label {
-  display: block;
-  margin-bottom: 5px;
-  font-weight: bold;
-  color: #2c3e50;
-}
-
-.form-group input,
-.form-group select {
-  width: 100%;
-  padding: 8px 12px;
-  border: 1px solid #dee2e6;
-  border-radius: 4px;
-  font-size: 14px;
-}
-
-.form-actions {
-  margin-top: 20px;
-  text-align: right;
-}
-
-/* 响应式设计 */
-@media (max-width: 768px) {
-  .table-container {
-    overflow-x: auto;
-  }
-
-  .data-table {
-    min-width: 1000px;
-  }
-
-  .modal-content {
-    width: 95%;
-  }
-}
+.outbound-view { padding: 20px; }
+.card-header { display: flex; justify-content: space-between; align-items: center; }
 </style>

@@ -1,128 +1,60 @@
 <template>
   <div class="loss-view">
-    <h2>损耗管理</h2>
-    
-    <!-- 操作栏 -->
-    <div class="action-bar">
-      <button class="btn" @click="showAddModal = true">添加损耗记录</button>
-    </div>
+    <el-card>
+      <template #header>
+        <div class="card-header">
+          <span>损耗管理</span>
+          <el-button type="primary" size="small" @click="openAddModal">添加损耗记录</el-button>
+        </div>
+      </template>
 
-    <!-- 损耗记录列表 -->
-    <div class="table-container">
-      <table class="data-table">
-        <thead>
-          <tr>
-            <th>ID</th>
-            <th>库存ID</th>
-            <th>产品ID</th>
-            <th>仓库ID</th>
-            <th>数量</th>
-            <th>损耗原因</th>
-            <th>损耗时间</th>
-            <th>操作人</th>
-            <th>操作</th>
-          </tr>
-        </thead>
-        <tbody>
-          <tr v-for="record in lossRecords" :key="record.id">
-            <td>{{ record.id }}</td>
-            <td>{{ record.inventoryId }}</td>
-            <td>{{ record.productId }}</td>
-            <td>{{ record.warehouseId }}</td>
-            <td>{{ record.quantity }}</td>
-            <td>{{ record.lossReason }}</td>
-            <td>{{ formatDate(record.lossTime) }}</td>
-            <td>{{ record.operator }}</td>
-            <td>
-              <button class="btn btn-sm" @click="editLossRecord(record)">编辑</button>
-              <button class="btn btn-sm btn-danger" @click="deleteLossRecord(record.id)">删除</button>
-            </td>
-          </tr>
-        </tbody>
-      </table>
-    </div>
+      <el-table :data="lossRecords" stripe style="width: 100%" v-loading="loading">
+        <el-table-column prop="id" label="ID" width="80"></el-table-column>
+        <el-table-column prop="inventoryId" label="库存ID"></el-table-column>
+        <el-table-column prop="productId" label="产品ID"></el-table-column>
+        <el-table-column prop="warehouseId" label="仓库ID"></el-table-column>
+        <el-table-column prop="quantity" label="数量"></el-table-column>
+        <el-table-column prop="lossReason" label="损耗原因"></el-table-column>
+        <el-table-column prop="lossTime" label="损耗时间" :formatter="formatDate" width="160"></el-table-column>
+        <el-table-column prop="operator" label="操作人"></el-table-column>
+        <el-table-column label="操作" width="150" fixed="right">
+          <template slot-scope="scope">
+            <el-button size="mini" @click="editLossRecord(scope.row)">编辑</el-button>
+            <el-button size="mini" type="danger" @click="deleteLossRecord(scope.row.id)">删除</el-button>
+          </template>
+        </el-table-column>
+      </el-table>
+    </el-card>
 
-    <!-- 添加损耗记录弹窗 -->
-    <div class="modal" v-if="showAddModal">
-      <div class="modal-content">
-        <h3>添加损耗记录</h3>
-        <form @submit.prevent="handleAddLossRecord">
-          <div class="form-group">
-            <label>库存ID</label>
-            <input type="number" v-model="lossForm.inventoryId" required>
-          </div>
-          <div class="form-group">
-            <label>产品ID</label>
-            <input type="number" v-model="lossForm.productId" required>
-          </div>
-          <div class="form-group">
-            <label>仓库ID</label>
-            <input type="number" v-model="lossForm.warehouseId" required>
-          </div>
-          <div class="form-group">
-            <label>数量</label>
-            <input type="number" v-model="lossForm.quantity" required>
-          </div>
-          <div class="form-group">
-            <label>损耗原因</label>
-            <input type="text" v-model="lossForm.lossReason" required>
-          </div>
-          <div class="form-group">
-            <label>损耗时间</label>
-            <input type="datetime-local" v-model="lossForm.lossTime">
-          </div>
-          <div class="form-group">
-            <label>操作人</label>
-            <input type="text" v-model="lossForm.operator" required>
-          </div>
-          <div class="form-actions">
-            <button type="button" class="btn btn-secondary" @click="showAddModal = false">取消</button>
-            <button type="submit" class="btn">保存</button>
-          </div>
-        </form>
+    <el-dialog :title="isEdit ? '编辑损耗记录' : '添加损耗记录'" :visible.sync="showModal" width="500px" @close="resetForm">
+      <el-form :model="lossForm" label-width="100px">
+        <el-form-item label="库存ID" required>
+          <el-input-number v-model="lossForm.inventoryId" :min="1" style="width: 100%"></el-input-number>
+        </el-form-item>
+        <el-form-item label="产品ID" required>
+          <el-input-number v-model="lossForm.productId" :min="1" style="width: 100%"></el-input-number>
+        </el-form-item>
+        <el-form-item label="仓库ID" required>
+          <el-input-number v-model="lossForm.warehouseId" :min="1" style="width: 100%"></el-input-number>
+        </el-form-item>
+        <el-form-item label="数量" required>
+          <el-input-number v-model="lossForm.quantity" :min="1" style="width: 100%"></el-input-number>
+        </el-form-item>
+        <el-form-item label="损耗原因" required>
+          <el-input v-model="lossForm.lossReason"></el-input>
+        </el-form-item>
+        <el-form-item label="损耗时间">
+          <el-date-picker v-model="lossForm.lossTime" type="datetime" placeholder="选择时间" value-format="yyyy-MM-dd HH:mm:ss" style="width: 100%"></el-date-picker>
+        </el-form-item>
+        <el-form-item label="操作人" required>
+          <el-input v-model="lossForm.operator"></el-input>
+        </el-form-item>
+      </el-form>
+      <div slot="footer" class="dialog-footer">
+        <el-button @click="showModal = false">取 消</el-button>
+        <el-button type="primary" @click="submitForm">确 定</el-button>
       </div>
-    </div>
-
-    <!-- 编辑损耗记录弹窗 -->
-    <div class="modal" v-if="showEditModal">
-      <div class="modal-content">
-        <h3>编辑损耗记录</h3>
-        <form @submit.prevent="handleUpdateLossRecord">
-          <div class="form-group">
-            <label>库存ID</label>
-            <input type="number" v-model="lossForm.inventoryId" required>
-          </div>
-          <div class="form-group">
-            <label>产品ID</label>
-            <input type="number" v-model="lossForm.productId" required>
-          </div>
-          <div class="form-group">
-            <label>仓库ID</label>
-            <input type="number" v-model="lossForm.warehouseId" required>
-          </div>
-          <div class="form-group">
-            <label>数量</label>
-            <input type="number" v-model="lossForm.quantity" required>
-          </div>
-          <div class="form-group">
-            <label>损耗原因</label>
-            <input type="text" v-model="lossForm.lossReason" required>
-          </div>
-          <div class="form-group">
-            <label>损耗时间</label>
-            <input type="datetime-local" v-model="lossForm.lossTime">
-          </div>
-          <div class="form-group">
-            <label>操作人</label>
-            <input type="text" v-model="lossForm.operator" required>
-          </div>
-          <div class="form-actions">
-            <button type="button" class="btn btn-secondary" @click="showEditModal = false">取消</button>
-            <button type="submit" class="btn">保存</button>
-          </div>
-        </form>
-      </div>
-    </div>
+    </el-dialog>
   </div>
 </template>
 
@@ -132,259 +64,77 @@ export default {
   data() {
     return {
       lossRecords: [],
-      showAddModal: false,
-      showEditModal: false,
-      lossForm: {
-        id: null,
-        inventoryId: 0,
-        productId: 0,
-        warehouseId: 0,
-        quantity: 0,
-        lossReason: '',
-        lossTime: '',
-        operator: ''
-      }
+      loading: false,
+      showModal: false,
+      isEdit: false,
+      lossForm: this.getInitialForm()
     }
   },
   mounted() {
     this.loadLossRecords();
   },
   methods: {
+    getInitialForm() {
+      return { id: null, inventoryId: 1, productId: 1, warehouseId: 1, quantity: 1, lossReason: '', lossTime: '', operator: '' };
+    },
     async loadLossRecords() {
+      this.loading = true;
       try {
-        const response = await this.$axios.get('http://localhost:8080/loss/list');
+        const response = await this.$axios.get('/loss/list');
         if (response.data.code === 0) {
           this.lossRecords = response.data.data;
-        } else {
-          this.$message.error('加载损耗记录失败');
         }
-      } catch (error) {
-        console.error('加载损耗记录失败:', error);
-        this.$message.error('加载损耗记录失败');
+      } finally {
+        this.loading = false;
       }
     },
-
-    handleAddLossRecord() {
-      // 转换日期格式
-      if (this.lossForm.lossTime) {
-        this.lossForm.lossTime = new Date(this.lossForm.lossTime).toISOString();
-      }
-
-      this.$axios.post('http://localhost:8080/loss/add', this.lossForm)
-        .then(response => {
-          if (response.data.code === 0) {
-            this.$message.success('添加损耗记录成功');
-            this.showAddModal = false;
-            this.resetForm();
-            this.loadLossRecords();
-          } else {
-            this.$message.error('添加损耗记录失败');
-          }
-        })
-        .catch(error => {
-          console.error('添加损耗记录失败:', error);
-          this.$message.error('添加损耗记录失败');
-        });
+    openAddModal() {
+      this.resetForm();
+      this.showModal = true;
     },
-
-    editLossRecord(record) {
-      // 转换日期格式为本地时间格式
-      const form = { ...record };
-      if (form.lossTime) {
-        form.lossTime = new Date(form.lossTime).toISOString().slice(0, 16);
+    submitForm() {
+      const url = this.isEdit ? '/loss/update' : '/loss/add';
+      const method = this.isEdit ? 'put' : 'post';
+      this.$axios[method](url, this.lossForm).then(response => {
+        if (response.data.code === 0) {
+          this.$message.success(this.isEdit ? '更新成功' : '添加成功');
+          this.showModal = false;
+          this.loadLossRecords();
+        }
+      });
+    },
+    editLossRecord(row) {
+      this.isEdit = true;
+      let form = { ...row };
+      if (form.lossTime && form.lossTime.includes('T')) {
+          form.lossTime = form.lossTime.replace('T', ' ').substring(0, 19);
       }
       this.lossForm = form;
-      this.showEditModal = true;
+      this.showModal = true;
     },
-
-    handleUpdateLossRecord() {
-      // 转换日期格式
-      if (this.lossForm.lossTime) {
-        this.lossForm.lossTime = new Date(this.lossForm.lossTime).toISOString();
-      }
-
-      this.$axios.put('http://localhost:8080/loss/update', this.lossForm)
-        .then(response => {
-          if (response.data.code === 0) {
-            this.$message.success('更新损耗记录成功');
-            this.showEditModal = false;
-            this.resetForm();
-            this.loadLossRecords();
-          } else {
-            this.$message.error('更新损耗记录失败');
-          }
-        })
-        .catch(error => {
-          console.error('更新损耗记录失败:', error);
-          this.$message.error('更新损耗记录失败');
-        });
-    },
-
     deleteLossRecord(id) {
-      if (confirm('确定要删除这个损耗记录吗？')) {
-        this.$axios.delete(`http://localhost:8080/loss/delete/${id}`)
-          .then(response => {
-            if (response.data.code === 0) {
-              this.$message.success('删除损耗记录成功');
-              this.loadLossRecords();
-            } else {
-              this.$message.error('删除损耗记录失败');
-            }
-          })
-          .catch(error => {
-            console.error('删除损耗记录失败:', error);
-            this.$message.error('删除损耗记录失败');
-          });
-      }
+      this.$confirm('确定删除吗？', '提示', { type: 'warning' }).then(() => {
+        this.$axios.delete(`/loss/delete/${id}`).then(response => {
+          if (response.data.code === 0) {
+            this.$message.success('删除成功');
+            this.loadLossRecords();
+          }
+        });
+      }).catch(() => {});
     },
-
     resetForm() {
-      this.lossForm = {
-        id: null,
-        inventoryId: 0,
-        productId: 0,
-        warehouseId: 0,
-        quantity: 0,
-        lossReason: '',
-        lossTime: '',
-        operator: ''
-      };
+      this.lossForm = this.getInitialForm();
+      this.isEdit = false;
     },
-
-    formatDate(dateString) {
-      if (!dateString) return '';
-      const date = new Date(dateString);
-      return date.toLocaleString('zh-CN');
+    formatDate(row, column, cellValue) {
+      if (!cellValue) return '';
+      return new Date(cellValue).toLocaleString('zh-CN', { hour12: false });
     }
   }
 }
 </script>
 
 <style scoped>
-.loss-view {
-  padding: 20px;
-}
-
-.loss-view h2 {
-  margin-bottom: 20px;
-  color: #2c3e50;
-}
-
-.action-bar {
-  margin-bottom: 20px;
-}
-
-.table-container {
-  background-color: white;
-  border-radius: 8px;
-  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
-  overflow: hidden;
-}
-
-.data-table {
-  width: 100%;
-  border-collapse: collapse;
-}
-
-.data-table th,
-.data-table td {
-  padding: 12px;
-  text-align: left;
-  border-bottom: 1px solid #e9ecef;
-}
-
-.data-table th {
-  background-color: #f8f9fa;
-  font-weight: bold;
-  color: #2c3e50;
-}
-
-.data-table tr:hover {
-  background-color: #f8f9fa;
-}
-
-.btn-sm {
-  padding: 4px 12px;
-  font-size: 12px;
-  margin-right: 5px;
-}
-
-.btn-danger {
-  background-color: #dc3545;
-  color: white;
-}
-
-.btn-danger:hover {
-  background-color: #c82333;
-}
-
-/* 弹窗样式 */
-.modal {
-  position: fixed;
-  top: 0;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  background-color: rgba(0, 0, 0, 0.5);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  z-index: 1000;
-}
-
-.modal-content {
-  background-color: white;
-  padding: 30px;
-  border-radius: 8px;
-  width: 500px;
-  max-width: 90%;
-  max-height: 80vh;
-  overflow-y: auto;
-}
-
-.modal-content h3 {
-  margin-bottom: 20px;
-  text-align: center;
-  color: #2c3e50;
-}
-
-/* 表单样式 */
-.form-group {
-  margin-bottom: 15px;
-}
-
-.form-group label {
-  display: block;
-  margin-bottom: 5px;
-  font-weight: bold;
-  color: #2c3e50;
-}
-
-.form-group input {
-  width: 100%;
-  padding: 8px 12px;
-  border: 1px solid #dee2e6;
-  border-radius: 4px;
-  font-size: 14px;
-}
-
-.form-actions {
-  margin-top: 20px;
-  text-align: right;
-}
-
-/* 响应式设计 */
-@media (max-width: 768px) {
-  .table-container {
-    overflow-x: auto;
-  }
-
-  .data-table {
-    min-width: 800px;
-  }
-
-  .modal-content {
-    width: 95%;
-  }
-}
+.loss-view { padding: 20px; }
+.card-header { display: flex; justify-content: space-between; align-items: center; }
 </style>

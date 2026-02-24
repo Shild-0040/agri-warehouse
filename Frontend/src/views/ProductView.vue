@@ -1,118 +1,90 @@
 <template>
   <div class="product-view">
-    <h2>农产品管理</h2>
-    
-    <!-- 操作栏 -->
-    <div class="action-bar">
-      <button class="btn" @click="showAddModal = true">添加农产品</button>
-    </div>
-
-    <!-- 农产品列表 -->
-    <div class="table-container">
-      <table class="data-table">
-        <thead>
-          <tr>
-            <th>ID</th>
-            <th>名称</th>
-            <th>类别</th>
-            <th>单位</th>
-            <th>价格</th>
-            <th>保质期(天)</th>
-            <th>存储条件</th>
-            <th>操作</th>
-          </tr>
-        </thead>
-        <tbody>
-          <tr v-for="product in products" :key="product.id">
-            <td>{{ product.id }}</td>
-            <td>{{ product.name }}</td>
-            <td>{{ product.category }}</td>
-            <td>{{ product.unit }}</td>
-            <td>{{ product.price }}</td>
-            <td>{{ product.shelfLife }}</td>
-            <td>{{ product.storageCondition }}</td>
-            <td>
-              <button class="btn btn-sm" @click="editProduct(product)">编辑</button>
-              <button class="btn btn-sm btn-danger" @click="deleteProduct(product.id)">删除</button>
-            </td>
-          </tr>
-        </tbody>
-      </table>
-    </div>
-
-    <!-- 添加农产品弹窗 -->
-    <div class="modal" v-if="showAddModal">
-      <div class="modal-content">
-        <h3>添加农产品</h3>
-        <form @submit.prevent="handleAddProduct">
-          <div class="form-group">
-            <label>名称</label>
-            <input type="text" v-model="productForm.name" required>
-          </div>
-          <div class="form-group">
-            <label>类别</label>
-            <input type="text" v-model="productForm.category" required>
-          </div>
-          <div class="form-group">
-            <label>单位</label>
-            <input type="text" v-model="productForm.unit" required>
-          </div>
-          <div class="form-group">
-            <label>价格</label>
-            <input type="number" step="0.01" v-model="productForm.price" required>
-          </div>
-          <div class="form-group">
-            <label>保质期(天)</label>
-            <input type="number" v-model="productForm.shelfLife">
-          </div>
-          <div class="form-group">
-            <label>存储条件</label>
-            <input type="text" v-model="productForm.storageCondition">
-          </div>
-          <div class="form-actions">
-            <button type="button" class="btn btn-secondary" @click="showAddModal = false">取消</button>
-            <button type="submit" class="btn">保存</button>
-          </div>
-        </form>
+    <el-card>
+      <template #header>
+        <div class="card-header">
+          <h2>农产品管理</h2>
+        </div>
+      </template>
+      
+      <!-- 操作栏 -->
+      <div class="action-bar">
+        <el-button type="primary" @click="showAddModal = true">添加农产品</el-button>
       </div>
-    </div>
 
-    <!-- 编辑农产品弹窗 -->
-    <div class="modal" v-if="showEditModal">
-      <div class="modal-content">
-        <h3>编辑农产品</h3>
-        <form @submit.prevent="handleUpdateProduct">
-          <div class="form-group">
-            <label>名称</label>
-            <input type="text" v-model="productForm.name" required>
-          </div>
-          <div class="form-group">
-            <label>类别</label>
-            <input type="text" v-model="productForm.category" required>
-          </div>
-          <div class="form-group">
-            <label>单位</label>
-            <input type="text" v-model="productForm.unit" required>
-          </div>
-          <div class="form-group">
-            <label>价格</label>
-            <input type="number" step="0.01" v-model="productForm.price" required>
-          </div>
-          <div class="form-group">
-            <label>保质期(天)</label>
-            <input type="number" v-model="productForm.shelfLife">
-          </div>
-          <div class="form-group">
-            <label>存储条件</label>
-            <input type="text" v-model="productForm.storageCondition">
-          </div>
-          <div class="form-actions">
-            <button type="button" class="btn btn-secondary" @click="showEditModal = false">取消</button>
-            <button type="submit" class="btn">保存</button>
-          </div>
-        </form>
-      </div>
-    </div>
+      <!-- 农产品列表 -->
+      <el-table :data="products" style="width: 100%">
+        <el-table-column prop="id" label="ID" width="80"></el-table-column>
+        <el-table-column prop="productName" label="名称"></el-table-column>
+        <el-table-column prop="category" label="类别"></el-table-column>
+        <el-table-column prop="unit" label="单位"></el-table-column>
+        <el-table-column prop="price" label="价格"></el-table-column>
+        <el-table-column prop="shelfLife" label="保质期(天)"></el-table-column>
+        <el-table-column prop="storageCondition" label="存储条件"></el-table-column>
+        <el-table-column label="操作" width="150">
+          <template v-slot:scope="scope">
+            <el-button type="primary" size="small" @click="editProduct(scope.row)">编辑</el-button>
+            <el-button type="danger" size="small" @click="deleteProduct(scope.row.id)">删除</el-button>
+          </template>
+        </el-table-column>
+      </el-table>
+
+      <!-- 添加农产品弹窗 -->
+      <el-dialog title="添加农产品" v-model="showAddModal">
+        <el-form :model="productForm" ref="productForm">
+          <el-form-item label="名称" prop="productName" :rules="[{ required: true, message: '请输入名称', trigger: 'blur' }]">
+            <el-input v-model="productForm.productName"></el-input>
+          </el-form-item>
+          <el-form-item label="类别" prop="category" :rules="[{ required: true, message: '请输入类别', trigger: 'blur' }]">
+            <el-input v-model="productForm.category"></el-input>
+          </el-form-item>
+          <el-form-item label="单位" prop="unit" :rules="[{ required: true, message: '请输入单位', trigger: 'blur' }]">
+            <el-input v-model="productForm.unit"></el-input>
+          </el-form-item>
+          <el-form-item label="价格" prop="price" :rules="[{ required: true, message: '请输入价格', trigger: 'blur' }]">
+            <el-input-number v-model="productForm.price" :precision="2" :step="0.01"></el-input-number>
+          </el-form-item>
+          <el-form-item label="保质期(天)" prop="shelfLife">
+            <el-input-number v-model="productForm.shelfLife"></el-input-number>
+          </el-form-item>
+          <el-form-item label="存储条件" prop="storageCondition">
+            <el-input v-model="productForm.storageCondition"></el-input>
+          </el-form-item>
+        </el-form>
+        <template #footer>
+          <el-button @click="showAddModal = false">取消</el-button>
+          <el-button type="primary" @click="handleAddProduct">保存</el-button>
+        </template>
+      </el-dialog>
+
+      <!-- 编辑农产品弹窗 -->
+      <el-dialog title="编辑农产品" v-model="showEditModal">
+        <el-form :model="productForm" ref="productForm">
+          <el-form-item label="名称" prop="productName" :rules="[{ required: true, message: '请输入名称', trigger: 'blur' }]">
+            <el-input v-model="productForm.productName" disabled></el-input>
+          </el-form-item>
+          <el-form-item label="类别" prop="category" :rules="[{ required: true, message: '请输入类别', trigger: 'blur' }]">
+            <el-input v-model="productForm.category"></el-input>
+          </el-form-item>
+          <el-form-item label="单位" prop="unit" :rules="[{ required: true, message: '请输入单位', trigger: 'blur' }]">
+            <el-input v-model="productForm.unit"></el-input>
+          </el-form-item>
+          <el-form-item label="价格" prop="price" :rules="[{ required: true, message: '请输入价格', trigger: 'blur' }]">
+            <el-input-number v-model="productForm.price" :precision="2" :step="0.01"></el-input-number>
+          </el-form-item>
+          <el-form-item label="保质期(天)" prop="shelfLife">
+            <el-input-number v-model="productForm.shelfLife"></el-input-number>
+          </el-form-item>
+          <el-form-item label="存储条件" prop="storageCondition">
+            <el-input v-model="productForm.storageCondition"></el-input>
+          </el-form-item>
+        </el-form>
+        <template #footer>
+          <el-button @click="showEditModal = false">取消</el-button>
+          <el-button type="primary" @click="handleUpdateProduct">保存</el-button>
+        </template>
+      </el-dialog>
+    </el-card>
   </div>
 </template>
 
@@ -126,7 +98,7 @@ export default {
       showEditModal: false,
       productForm: {
         id: null,
-        name: '',
+        productName: '',
         category: '',
         unit: '',
         price: 0,
@@ -141,7 +113,7 @@ export default {
   methods: {
     async loadProducts() {
       try {
-        const response = await this.$axios.get('http://localhost:8080/product/list');
+        const response = await this.$axios.get('/product/list');
         if (response.data.code === 0) {
           this.products = response.data.data;
         } else {
@@ -154,21 +126,25 @@ export default {
     },
 
     handleAddProduct() {
-      this.$axios.post('http://localhost:8080/product/add', this.productForm)
-        .then(response => {
-          if (response.data.code === 0) {
-            this.$message.success('添加农产品成功');
-            this.showAddModal = false;
-            this.resetForm();
-            this.loadProducts();
-          } else {
-            this.$message.error('添加农产品失败');
-          }
-        })
-        .catch(error => {
-          console.error('添加农产品失败:', error);
-          this.$message.error('添加农产品失败');
-        });
+      this.$refs.productForm.validate((valid) => {
+        if (valid) {
+          this.$axios.post('/product/add', this.productForm)
+            .then(response => {
+              if (response.data.code === 0) {
+                this.$message.success('添加农产品成功');
+                this.showAddModal = false;
+                this.resetForm();
+                this.loadProducts();
+              } else {
+                this.$message.error('添加农产品失败');
+              }
+            })
+            .catch(error => {
+              console.error('添加农产品失败:', error);
+              this.$message.error('添加农产品失败');
+            });
+        }
+      });
     },
 
     editProduct(product) {
@@ -177,26 +153,34 @@ export default {
     },
 
     handleUpdateProduct() {
-      this.$axios.put('http://localhost:8080/product/update', this.productForm)
-        .then(response => {
-          if (response.data.code === 0) {
-            this.$message.success('更新农产品成功');
-            this.showEditModal = false;
-            this.resetForm();
-            this.loadProducts();
-          } else {
-            this.$message.error('更新农产品失败');
-          }
-        })
-        .catch(error => {
-          console.error('更新农产品失败:', error);
-          this.$message.error('更新农产品失败');
-        });
+      this.$refs.productForm.validate((valid) => {
+        if (valid) {
+          this.$axios.put('/product/update', this.productForm)
+            .then(response => {
+              if (response.data.code === 0) {
+                this.$message.success('更新农产品成功');
+                this.showEditModal = false;
+                this.resetForm();
+                this.loadProducts();
+              } else {
+                this.$message.error('更新农产品失败');
+              }
+            })
+            .catch(error => {
+              console.error('更新农产品失败:', error);
+              this.$message.error('更新农产品失败');
+            });
+        }
+      });
     },
 
     deleteProduct(id) {
-      if (confirm('确定要删除这个农产品吗？')) {
-        this.$axios.delete(`http://localhost:8080/product/delete/${id}`)
+      this.$confirm('确定要删除这个农产品吗？', '提示', {
+        confirmButtonText: '确定',
+        cancelButtonText: '取消',
+        type: 'warning'
+      }).then(() => {
+        this.$axios.delete(`/product/delete/${id}`)
           .then(response => {
             if (response.data.code === 0) {
               this.$message.success('删除农产品成功');
@@ -209,19 +193,22 @@ export default {
             console.error('删除农产品失败:', error);
             this.$message.error('删除农产品失败');
           });
-      }
+      }).catch(() => {
+        this.$message.info('已取消删除');
+      });
     },
 
     resetForm() {
       this.productForm = {
         id: null,
-        name: '',
+        productName: '',
         category: '',
         unit: '',
         price: 0,
         shelfLife: 0,
         storageCondition: ''
       };
+      this.$refs.productForm.resetFields();
     }
   }
 }
@@ -232,120 +219,13 @@ export default {
   padding: 20px;
 }
 
-.product-view h2 {
-  margin-bottom: 20px;
-  color: #2c3e50;
+.card-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
 }
 
 .action-bar {
   margin-bottom: 20px;
-}
-
-.table-container {
-  background-color: white;
-  border-radius: 8px;
-  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
-  overflow: hidden;
-}
-
-.data-table {
-  width: 100%;
-  border-collapse: collapse;
-}
-
-.data-table th,
-.data-table td {
-  padding: 12px;
-  text-align: left;
-  border-bottom: 1px solid #e9ecef;
-}
-
-.data-table th {
-  background-color: #f8f9fa;
-  font-weight: bold;
-  color: #2c3e50;
-}
-
-.data-table tr:hover {
-  background-color: #f8f9fa;
-}
-
-.btn-sm {
-  padding: 4px 12px;
-  font-size: 12px;
-  margin-right: 5px;
-}
-
-.btn-danger {
-  background-color: #dc3545;
-  color: white;
-}
-
-.btn-danger:hover {
-  background-color: #c82333;
-}
-
-/* 弹窗样式 */
-.modal {
-  position: fixed;
-  top: 0;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  background-color: rgba(0, 0, 0, 0.5);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  z-index: 1000;
-}
-
-.modal-content {
-  background-color: white;
-  padding: 30px;
-  border-radius: 8px;
-  width: 400px;
-  max-width: 90%;
-}
-
-.modal-content h3 {
-  margin-bottom: 20px;
-  text-align: center;
-  color: #2c3e50;
-}
-
-/* 表单样式 */
-.form-group {
-  margin-bottom: 15px;
-}
-
-.form-group label {
-  display: block;
-  margin-bottom: 5px;
-  font-weight: bold;
-  color: #2c3e50;
-}
-
-.form-group input {
-  width: 100%;
-  padding: 8px 12px;
-  border: 1px solid #dee2e6;
-  border-radius: 4px;
-  font-size: 14px;
-}
-
-.form-actions {
-  margin-top: 20px;
-  text-align: right;
-}
-
-/* 响应式设计 */
-@media (max-width: 768px) {
-  .table-container {
-    overflow-x: auto;
-  }
-
-  .data-table {
-    min-width: 600px;
-  }
 }
 </style>

@@ -15,7 +15,12 @@ axios.defaults.timeout = 10000
 // 添加请求拦截器
 axios.interceptors.request.use(
   config => {
-    // 可以在这里添加token等认证信息
+    // 获取token
+    const token = localStorage.getItem('token')
+    if (token) {
+      // 将token放到请求头中
+      config.headers['Authorization'] = token
+    }
     return config
   },
   error => {
@@ -31,6 +36,14 @@ axios.interceptors.response.use(
   },
   error => {
     console.error('响应错误:', error)
+    
+    // 如果是401未授权，清除登录状态并跳转到登录页
+    if (error.response && error.response.status === 401) {
+      localStorage.removeItem('token')
+      localStorage.removeItem('username')
+      router.push('/login')
+    }
+    
     return Promise.reject(error)
   }
 )

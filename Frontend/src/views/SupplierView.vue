@@ -1,98 +1,48 @@
 <template>
   <div class="supplier-view">
-    <h2>供应商管理</h2>
-    
-    <!-- 操作栏 -->
-    <div class="action-bar">
-      <button class="btn" @click="showAddModal = true">添加供应商</button>
-    </div>
+    <el-card>
+      <template #header>
+        <div class="card-header">
+          <span>供应商管理</span>
+          <el-button type="primary" size="small" @click="openAddModal">添加供应商</el-button>
+        </div>
+      </template>
 
-    <!-- 供应商列表 -->
-    <div class="table-container">
-      <table class="data-table">
-        <thead>
-          <tr>
-            <th>ID</th>
-            <th>供应商名称</th>
-            <th>联系人</th>
-            <th>电话</th>
-            <th>地址</th>
-            <th>操作</th>
-          </tr>
-        </thead>
-        <tbody>
-          <tr v-for="supplier in suppliers" :key="supplier.id">
-            <td>{{ supplier.id }}</td>
-            <td>{{ supplier.name }}</td>
-            <td>{{ supplier.contactPerson }}</td>
-            <td>{{ supplier.phone }}</td>
-            <td>{{ supplier.address }}</td>
-            <td>
-              <button class="btn btn-sm" @click="editSupplier(supplier)">编辑</button>
-              <button class="btn btn-sm btn-danger" @click="deleteSupplier(supplier.id)">删除</button>
-            </td>
-          </tr>
-        </tbody>
-      </table>
-    </div>
+      <el-table :data="suppliers" stripe style="width: 100%" v-loading="loading">
+        <el-table-column prop="id" label="ID" width="80"></el-table-column>
+        <el-table-column prop="name" label="供应商名称"></el-table-column>
+        <el-table-column prop="contactPerson" label="联系人"></el-table-column>
+        <el-table-column prop="phone" label="电话"></el-table-column>
+        <el-table-column prop="address" label="地址"></el-table-column>
+        <el-table-column label="操作" width="150" fixed="right">
+          <template slot-scope="scope">
+            <el-button size="mini" @click="editSupplier(scope.row)">编辑</el-button>
+            <el-button size="mini" type="danger" @click="deleteSupplier(scope.row.id)">删除</el-button>
+          </template>
+        </el-table-column>
+      </el-table>
+    </el-card>
 
-    <!-- 添加供应商弹窗 -->
-    <div class="modal" v-if="showAddModal">
-      <div class="modal-content">
-        <h3>添加供应商</h3>
-        <form @submit.prevent="handleAddSupplier">
-          <div class="form-group">
-            <label>供应商名称</label>
-            <input type="text" v-model="supplierForm.name" required>
-          </div>
-          <div class="form-group">
-            <label>联系人</label>
-            <input type="text" v-model="supplierForm.contactPerson" required>
-          </div>
-          <div class="form-group">
-            <label>电话</label>
-            <input type="text" v-model="supplierForm.phone" required>
-          </div>
-          <div class="form-group">
-            <label>地址</label>
-            <input type="text" v-model="supplierForm.address" required>
-          </div>
-          <div class="form-actions">
-            <button type="button" class="btn btn-secondary" @click="showAddModal = false">取消</button>
-            <button type="submit" class="btn">保存</button>
-          </div>
-        </form>
+    <el-dialog :title="isEdit ? '编辑供应商' : '添加供应商'" :visible.sync="showModal" width="500px" @close="resetForm">
+      <el-form :model="supplierForm" label-width="100px">
+        <el-form-item label="供应商名称" required>
+          <el-input v-model="supplierForm.name"></el-input>
+        </el-form-item>
+        <el-form-item label="联系人" required>
+          <el-input v-model="supplierForm.contactPerson"></el-input>
+        </el-form-item>
+        <el-form-item label="电话" required>
+          <el-input v-model="supplierForm.phone"></el-input>
+        </el-form-item>
+        <el-form-item label="地址" required>
+          <el-input v-model="supplierForm.address"></el-input>
+        </el-form-item>
+      </el-form>
+      <div slot="footer" class="dialog-footer">
+        <el-button @click="showModal = false">取 消</el-button>
+        <el-button type="primary" @click="submitForm">确 定</el-button>
       </div>
-    </div>
-
-    <!-- 编辑供应商弹窗 -->
-    <div class="modal" v-if="showEditModal">
-      <div class="modal-content">
-        <h3>编辑供应商</h3>
-        <form @submit.prevent="handleUpdateSupplier">
-          <div class="form-group">
-            <label>供应商名称</label>
-            <input type="text" v-model="supplierForm.name" required>
-          </div>
-          <div class="form-group">
-            <label>联系人</label>
-            <input type="text" v-model="supplierForm.contactPerson" required>
-          </div>
-          <div class="form-group">
-            <label>电话</label>
-            <input type="text" v-model="supplierForm.phone" required>
-          </div>
-          <div class="form-group">
-            <label>地址</label>
-            <input type="text" v-model="supplierForm.address" required>
-          </div>
-          <div class="form-actions">
-            <button type="button" class="btn btn-secondary" @click="showEditModal = false">取消</button>
-            <button type="submit" class="btn">保存</button>
-          </div>
-        </form>
-      </div>
-    </div>
+    </el-dialog>
   </div>
 </template>
 
@@ -102,226 +52,69 @@ export default {
   data() {
     return {
       suppliers: [],
-      showAddModal: false,
-      showEditModal: false,
-      supplierForm: {
-        id: null,
-        name: '',
-        contactPerson: '',
-        phone: '',
-        address: ''
-      }
+      loading: false,
+      showModal: false,
+      isEdit: false,
+      supplierForm: this.getInitialForm()
     }
   },
   mounted() {
     this.loadSuppliers();
   },
   methods: {
+    getInitialForm() {
+      return { id: null, name: '', contactPerson: '', phone: '', address: '' };
+    },
     async loadSuppliers() {
+      this.loading = true;
       try {
-        const response = await this.$axios.get('http://localhost:8080/supplier/list');
+        const response = await this.$axios.get('/supplier/list');
         if (response.data.code === 0) {
           this.suppliers = response.data.data;
-        } else {
-          this.$message.error('加载供应商列表失败');
         }
-      } catch (error) {
-        console.error('加载供应商列表失败:', error);
-        this.$message.error('加载供应商列表失败');
+      } finally {
+        this.loading = false;
       }
     },
-
-    handleAddSupplier() {
-      this.$axios.post('http://localhost:8080/supplier/add', this.supplierForm)
-        .then(response => {
-          if (response.data.code === 0) {
-            this.$message.success('添加供应商成功');
-            this.showAddModal = false;
-            this.resetForm();
-            this.loadSuppliers();
-          } else {
-            this.$message.error('添加供应商失败');
-          }
-        })
-        .catch(error => {
-          console.error('添加供应商失败:', error);
-          this.$message.error('添加供应商失败');
-        });
+    openAddModal() {
+      this.resetForm();
+      this.showModal = true;
     },
-
-    editSupplier(supplier) {
-      this.supplierForm = { ...supplier };
-      this.showEditModal = true;
+    submitForm() {
+      const url = this.isEdit ? '/supplier/update' : '/supplier/add';
+      const method = this.isEdit ? 'put' : 'post';
+      this.$axios[method](url, this.supplierForm).then(response => {
+        if (response.data.code === 0) {
+          this.$message.success(this.isEdit ? '更新成功' : '添加成功');
+          this.showModal = false;
+          this.loadSuppliers();
+        }
+      });
     },
-
-    handleUpdateSupplier() {
-      this.$axios.put('http://localhost:8080/supplier/update', this.supplierForm)
-        .then(response => {
-          if (response.data.code === 0) {
-            this.$message.success('更新供应商成功');
-            this.showEditModal = false;
-            this.resetForm();
-            this.loadSuppliers();
-          } else {
-            this.$message.error('更新供应商失败');
-          }
-        })
-        .catch(error => {
-          console.error('更新供应商失败:', error);
-          this.$message.error('更新供应商失败');
-        });
+    editSupplier(row) {
+      this.isEdit = true;
+      this.supplierForm = { ...row };
+      this.showModal = true;
     },
-
     deleteSupplier(id) {
-      if (confirm('确定要删除这个供应商吗？')) {
-        this.$axios.delete(`http://localhost:8080/supplier/delete/${id}`)
-          .then(response => {
-            if (response.data.code === 0) {
-              this.$message.success('删除供应商成功');
-              this.loadSuppliers();
-            } else {
-              this.$message.error('删除供应商失败');
-            }
-          })
-          .catch(error => {
-            console.error('删除供应商失败:', error);
-            this.$message.error('删除供应商失败');
-          });
-      }
+      this.$confirm('确定删除吗？', '提示', { type: 'warning' }).then(() => {
+        this.$axios.delete(`/supplier/delete/${id}`).then(response => {
+          if (response.data.code === 0) {
+            this.$message.success('删除成功');
+            this.loadSuppliers();
+          }
+        });
+      }).catch(() => {});
     },
-
     resetForm() {
-      this.supplierForm = {
-        id: null,
-        name: '',
-        contactPerson: '',
-        phone: '',
-        address: ''
-      };
+      this.supplierForm = this.getInitialForm();
+      this.isEdit = false;
     }
   }
 }
 </script>
 
 <style scoped>
-.supplier-view {
-  padding: 20px;
-}
-
-.supplier-view h2 {
-  margin-bottom: 20px;
-  color: #2c3e50;
-}
-
-.action-bar {
-  margin-bottom: 20px;
-}
-
-.table-container {
-  background-color: white;
-  border-radius: 8px;
-  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
-  overflow: hidden;
-}
-
-.data-table {
-  width: 100%;
-  border-collapse: collapse;
-}
-
-.data-table th,
-.data-table td {
-  padding: 12px;
-  text-align: left;
-  border-bottom: 1px solid #e9ecef;
-}
-
-.data-table th {
-  background-color: #f8f9fa;
-  font-weight: bold;
-  color: #2c3e50;
-}
-
-.data-table tr:hover {
-  background-color: #f8f9fa;
-}
-
-.btn-sm {
-  padding: 4px 12px;
-  font-size: 12px;
-  margin-right: 5px;
-}
-
-.btn-danger {
-  background-color: #dc3545;
-  color: white;
-}
-
-.btn-danger:hover {
-  background-color: #c82333;
-}
-
-/* 弹窗样式 */
-.modal {
-  position: fixed;
-  top: 0;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  background-color: rgba(0, 0, 0, 0.5);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  z-index: 1000;
-}
-
-.modal-content {
-  background-color: white;
-  padding: 30px;
-  border-radius: 8px;
-  width: 400px;
-  max-width: 90%;
-}
-
-.modal-content h3 {
-  margin-bottom: 20px;
-  text-align: center;
-  color: #2c3e50;
-}
-
-/* 表单样式 */
-.form-group {
-  margin-bottom: 15px;
-}
-
-.form-group label {
-  display: block;
-  margin-bottom: 5px;
-  font-weight: bold;
-  color: #2c3e50;
-}
-
-.form-group input {
-  width: 100%;
-  padding: 8px 12px;
-  border: 1px solid #dee2e6;
-  border-radius: 4px;
-  font-size: 14px;
-}
-
-.form-actions {
-  margin-top: 20px;
-  text-align: right;
-}
-
-/* 响应式设计 */
-@media (max-width: 768px) {
-  .table-container {
-    overflow-x: auto;
-  }
-
-  .data-table {
-    min-width: 600px;
-  }
-}
+.supplier-view { padding: 20px; }
+.card-header { display: flex; justify-content: space-between; align-items: center; }
 </style>
